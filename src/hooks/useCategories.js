@@ -9,7 +9,6 @@ export function useCategories() {
   useEffect(() => {
     async function fetchCategories() {
       try {
-        setLoading(true);
         const data = await getCategories();
         setCategories(data);
       } catch (err) {
@@ -20,7 +19,7 @@ export function useCategories() {
     }
 
     fetchCategories();
-  }, []); // array vacío = se ejecuta solo una vez, al montar el componente
+  }, []);
 
   return { categories, loading, error };
 }

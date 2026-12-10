@@ -1,17 +1,20 @@
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import {
   Container,
   Grid,
   Typography,
   Button,
   Chip,
-  CircularProgress,
   Alert,
+  Snackbar,
+  Breadcrumbs,
+  Box,
 } from "@mui/material";
 import { getProductById } from "../services/productService";
 import { useCart } from "../contexts/CartContext";
 import { parseImage } from "../utils/parseImage";
+import Cargando from "../components/Cargando";
 
 export default function DetalleProducto() {
   const { id } = useParams(); // parámetro dinámico de la ruta /producto/:id
@@ -27,6 +30,7 @@ export default function DetalleProducto() {
       try {
         setLoading(true);
         setError(null);
+        setProducto(null);
         const data = await getProductById(id);
         setProducto(data);
       } catch (err) {
@@ -44,15 +48,38 @@ export default function DetalleProducto() {
   function handleAgregar() {
     agregarProducto(producto, 1);
     setAgregado(true);
-    setTimeout(() => setAgregado(false), 2000);
   }
 
-  if (loading) return <Container sx={{ py: 4 }}><CircularProgress /></Container>;
-  if (error) return <Container sx={{ py: 4 }}><Alert severity="error">{error}</Alert></Container>;
-  if (!producto) return null;
+  if (loading) {
+    return (
+      <Container sx={{ py: 4 }}>
+        <Cargando mensaje="Cargando producto..." />
+      </Container>
+    );
+  }
+
+  if (error || !producto) {
+    return (
+      <Container sx={{ py: 4 }}>
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error || "El producto solicitado no existe."}
+        </Alert>
+        <Button component={Link} to="/productos" variant="contained">
+          Volver a productos
+        </Button>
+      </Container>
+    );
+  }
 
   return (
     <Container sx={{ py: 4 }}>
+      {/* Ruta actual + forma fácil de volver al listado */}
+      <Breadcrumbs aria-label="Ruta de navegación" sx={{ mb: 2 }}>
+        <Link to="/">Inicio</Link>
+        <Link to="/productos">Productos</Link>
+        <Typography color="text.primary">{producto.title}</Typography>
+      </Breadcrumbs>
+
       <Grid container spacing={4}>
         <Grid item xs={12} md={6}>
           <img
@@ -66,13 +93,21 @@ export default function DetalleProducto() {
         </Grid>
 
         <Grid item xs={12} md={6}>
-          <Typography variant="h4" gutterBottom>
+          <Typography variant="h4" component="h1" gutterBottom>
             {producto.title}
           </Typography>
 
-          <Chip label={producto.category?.name} sx={{ mb: 2 }} />
+          {producto.category && (
+            <Chip
+              label={`Categoría: ${producto.category.name}`}
+              component={Link}
+              to={`/productos?categoria=${producto.category.slug}`}
+              clickable
+              sx={{ mb: 2 }}
+            />
+          )}
 
-          <Typography variant="h5" color="primary" gutterBottom>
+          <Typography variant="h5" color="primary" fontWeight="bold" gutterBottom>
             ${producto.price}
           </Typography>
 
@@ -80,17 +115,42 @@ export default function DetalleProducto() {
             {producto.description}
           </Typography>
 
-          <Button variant="contained" size="large" onClick={handleAgregar}>
-            Agregar al carrito
-          </Button>
-
-          {agregado && (
-            <Alert severity="success" sx={{ mt: 2 }}>
-              ¡Producto agregado al carrito!
-            </Alert>
-          )}
+          <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
+            <Button variant="contained" color="secondary" size="large" onClick={handleAgregar}>
+              Agregar al carrito
+            </Button>
+            <Button component={Link} to="/productos" variant="outlined" size="large">
+              Volver a productos
+            </Button>
+          </Box>
         </Grid>
       </Grid>
+
+      {/* Confirmación + opción de seguir comprando o ir al carrito */}
+      <Snackbar
+        open={agregado}
+        autoHideDuration={5000}
+        onClose={() => setAgregado(false)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+      >
+        <Alert
+          severity="success"
+          variant="filled"
+          onClose={() => setAgregado(false)}
+          action={
+            <>
+              <Button color="inherit" size="small" component={Link} to="/productos">
+                Seguir comprando
+              </Button>
+              <Button color="inherit" size="small" component={Link} to="/carrito">
+                Ir al carrito
+              </Button>
+            </>
+          }
+        >
+          Producto agregado al carrito
+        </Alert>
+      </Snackbar>
     </Container>
   );
 }

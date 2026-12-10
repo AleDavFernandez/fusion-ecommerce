@@ -1,8 +1,9 @@
 import { useMemo } from "react";
-import { Container, Typography, Button, Grid, Box, CircularProgress, Alert } from "@mui/material";
+import { Container, Typography, Button, Grid, Box, Alert } from "@mui/material";
 import { Link } from "react-router-dom";
 import { useProducts } from "../hooks/useProducts";
 import ProductCard from "../components/ProductCard";
+import Cargando from "../components/Cargando";
 import logo from "../assets/fusion-logo.png";
 
 // Mezcla una lista al azar (algoritmo Fisher-Yates)
@@ -50,11 +51,12 @@ export default function Home() {
 
       {/* Sección destacada */}
       <Container sx={{ py: 5 }}>
-        <Typography variant="h4" gutterBottom>
+        <Typography variant="h4" component="h1" gutterBottom>
           Productos destacados
         </Typography>
 
-        {loading && <CircularProgress />}
+        {loading && <Cargando mensaje="Cargando productos..." />}
+
         {error && (
           <Alert
             severity="error"
@@ -64,17 +66,23 @@ export default function Home() {
               </Button>
             }
           >
-            {error}
+            No se pudieron cargar los productos. {error}
           </Alert>
         )}
 
-        <Grid container spacing={3}>
-          {destacados.map((producto) => (
-            <Grid item xs={12} sm={6} md={3} key={producto.id}>
-              <ProductCard producto={producto} />
-            </Grid>
-          ))}
-        </Grid>
+        {!loading && !error && destacados.length === 0 && (
+          <Alert severity="info">Por el momento no hay productos para mostrar.</Alert>
+        )}
+
+        {!loading && (
+          <Grid container spacing={3}>
+            {destacados.map((producto) => (
+              <Grid item xs={12} sm={6} md={3} key={producto.id}>
+                <ProductCard producto={producto} />
+              </Grid>
+            ))}
+          </Grid>
+        )}
       </Container>
     </>
   );

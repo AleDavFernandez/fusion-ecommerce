@@ -6,7 +6,7 @@ const theme = createTheme({
       main: "#1a1a1a", // negro suave, para navbar y botones principales
     },
     secondary: {
-      main: "#e8603c", // coral cálido, para acentos y CTAs
+      main: "#c2410c", // coral oscuro: tiene buen contraste con texto blanco (accesibilidad)
     },
     background: {
       default: "#fafafa",
@@ -22,6 +22,15 @@ const theme = createTheme({
     borderRadius: 10, // bordes más redondeados en botones, cards, inputs
   },
   components: {
+    // Foco visible para quien navega con la tecla Tab
+    MuiCssBaseline: {
+      styleOverrides: {
+        "a:focus-visible, button:focus-visible, [role='button']:focus-visible": {
+          outline: "3px solid #2563eb",
+          outlineOffset: "2px",
+        },
+      },
+    },
     MuiButton: {
       styleOverrides: {
         root: { textTransform: "none", fontWeight: 600 }, // saca el "TODO MAYUSCULAS" default de MUI

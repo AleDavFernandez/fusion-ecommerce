@@ -10,20 +10,30 @@ export function useProducts({ title, categoryId, offset, limit } = {}) {
   const [intento, setIntento] = useState(0);
 
   useEffect(() => {
+    // Si el usuario cambia el filtro antes de que llegue la respuesta anterior,
+    // ignoramos esa respuesta vieja (evita mostrar resultados desactualizados)
+    let cancelado = false;
+
     async function fetchProducts() {
       try {
         setLoading(true);
         setError(null);
         const data = await getProducts({ title, categoryId, offset, limit });
-        setProducts(data);
+        if (!cancelado) setProducts(data);
       } catch (err) {
-        setError(err.message);
+        if (!cancelado) {
+          setProducts([]); // no dejamos productos viejos visibles si hubo error
+          setError(err.message);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelado) setLoading(false);
       }
     }
 
     fetchProducts();
+    return () => {
+      cancelado = true;
+    };
     // Se vuelve a ejecutar cada vez que cambia un filtro o se pide reintentar
   }, [title, categoryId, offset, limit, intento]);
 

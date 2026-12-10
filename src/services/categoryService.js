@@ -1,5 +1,6 @@
-import { fetchApi } from "./api";
+import api from "./api";
 
 export async function getCategories() {
-  return fetchApi("/categories", "Error al obtener categorías");
+  const response = await api.get("/products/categories");
+  return response.data;
 }
