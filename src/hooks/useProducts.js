@@ -6,9 +6,10 @@ export function useProducts({ title, categoryId, offset, limit } = {}) {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // Contador que sirve para forzar un nuevo pedido (botón "Reintentar")
+  const [intento, setIntento] = useState(0);
 
   useEffect(() => {
-    // Función async adentro del useEffect (el callback de useEffect no puede ser async directamente)
     async function fetchProducts() {
       try {
         setLoading(true);
@@ -23,8 +24,12 @@ export function useProducts({ title, categoryId, offset, limit } = {}) {
     }
 
     fetchProducts();
-    // Se vuelve a ejecutar cada vez que cambia un filtro
-  }, [title, categoryId, offset, limit]);
+    // Se vuelve a ejecutar cada vez que cambia un filtro o se pide reintentar
+  }, [title, categoryId, offset, limit, intento]);
 
-  return { products, loading, error };
+  function reintentar() {
+    setIntento((n) => n + 1);
+  }
+
+  return { products, loading, error, reintentar };
 }

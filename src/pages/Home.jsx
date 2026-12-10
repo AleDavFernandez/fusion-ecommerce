@@ -1,24 +1,38 @@
-import { useState } from "react";
+import { useMemo } from "react";
 import { Container, Typography, Button, Grid, Box, CircularProgress, Alert } from "@mui/material";
 import { Link } from "react-router-dom";
 import { useProducts } from "../hooks/useProducts";
 import ProductCard from "../components/ProductCard";
+import logo from "../assets/fusion-logo.png";
+
+// Mezcla una lista al azar (algoritmo Fisher-Yates)
+function mezclar(lista) {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
 
 export default function Home() {
-  // Se calcula una sola vez al montar el componente (no en cada render),
-  // gracias a pasarle una función a useState en vez de un valor directo
-  const [offset] = useState(() => Math.floor(Math.random() * 40));
+  // Traemos un lote grande y elegimos 8 al azar del lote
+  const { products, loading, error, reintentar } = useProducts({ offset: 0, limit: 50 });
 
-  const { products, loading, error } = useProducts({ offset, limit: 8 });
+  // useMemo evita volver a mezclar en cada render: solo se mezcla cuando llegan los productos
+  const destacados = useMemo(() => mezclar(products).slice(0, 8), [products]);
 
   return (
     <>
       {/* Header / bienvenida */}
-      <Box sx={{ bgcolor: "primary.main", color: "white", py: 8, textAlign: "center" }}>
+      <Box sx={{ bgcolor: "primary.main", color: "white", py: 6, textAlign: "center" }}>
         <Container>
-          <Typography variant="h3" fontWeight="bold" gutterBottom>
-            Fusion
-          </Typography>
+          <Box
+            component="img"
+            src={logo}
+            alt="Fusión"
+            sx={{ height: { xs: 160, md: 200 }, width: "auto", mb: 2 }}
+          />
           <Typography variant="h6" sx={{ mb: 3 }}>
             Todo lo que buscás, en un solo lugar
           </Typography>
@@ -41,10 +55,21 @@ export default function Home() {
         </Typography>
 
         {loading && <CircularProgress />}
-        {error && <Alert severity="error">{error}</Alert>}
+        {error && (
+          <Alert
+            severity="error"
+            action={
+              <Button color="inherit" size="small" onClick={reintentar}>
+                Reintentar
+              </Button>
+            }
+          >
+            {error}
+          </Alert>
+        )}
 
         <Grid container spacing={3}>
-          {products.map((producto) => (
+          {destacados.map((producto) => (
             <Grid item xs={12} sm={6} md={3} key={producto.id}>
               <ProductCard producto={producto} />
             </Grid>

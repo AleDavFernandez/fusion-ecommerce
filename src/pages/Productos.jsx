@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Container,
   Grid,
@@ -7,23 +8,67 @@ import {
   CircularProgress,
   Alert,
   Typography,
+  Button,
+  Box,
 } from "@mui/material";
 import { useProducts } from "../hooks/useProducts";
 import { useCategories } from "../hooks/useCategories";
 import ProductCard from "../components/ProductCard";
 
+const POR_PAGINA = 12;
+
 export default function Productos() {
+  // La categoría y la página viven en la URL (?categoria=2&pagina=3),
+  // así los links del Navbar pueden filtrar y el paginado se puede compartir
+  const [searchParams, setSearchParams] = useSearchParams();
+  const categoriaId = searchParams.get("categoria") || "";
+  const pagina = Number(searchParams.get("pagina")) || 1;
+
   const [busqueda, setBusqueda] = useState("");
-  const [categoriaId, setCategoriaId] = useState("");
+  const [busquedaFinal, setBusquedaFinal] = useState("");
 
   const { categories } = useCategories();
 
-  // El hook se vuelve a ejecutar solo cuando cambian busqueda o categoriaId,
-  // porque así lo definimos en las dependencias de su useEffect interno
-  const { products, loading, error } = useProducts({
-    title: busqueda,
+  // Espera 400ms desde la última tecla antes de buscar (evita un pedido por letra)
+  useEffect(() => {
+    const timer = setTimeout(() => setBusquedaFinal(busqueda.trim()), 400);
+    return () => clearTimeout(timer); // limpia el timer si el usuario sigue escribiendo
+  }, [busqueda]);
+
+  // Pedimos un producto de más: si llega, sabemos que existe una página siguiente
+  const { products, loading, error, reintentar } = useProducts({
+    title: busquedaFinal,
     categoryId: categoriaId || undefined,
+    offset: (pagina - 1) * POR_PAGINA,
+    limit: POR_PAGINA + 1,
   });
+
+  const productosVisibles = products.slice(0, POR_PAGINA);
+  const hayPaginaSiguiente = products.length > POR_PAGINA;
+
+  // Actualiza los parámetros de la URL; un valor vacío (null) borra el parámetro
+  function actualizarParams(cambios) {
+    const nuevos = new URLSearchParams(searchParams);
+    Object.entries(cambios).forEach(([clave, valor]) => {
+      if (valor) nuevos.set(clave, valor);
+      else nuevos.delete(clave);
+    });
+    setSearchParams(nuevos);
+  }
+
+  function handleBusqueda(e) {
+    setBusqueda(e.target.value);
+    actualizarParams({ pagina: null }); // al buscar volvemos a la página 1
+  }
+
+  function handleCategoria(e) {
+    actualizarParams({ categoria: e.target.value, pagina: null });
+  }
+
+  function irAPagina(nueva) {
+    actualizarParams({ pagina: nueva > 1 ? String(nueva) : null });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   return (
     <Container sx={{ py: 4 }}>
@@ -38,7 +83,7 @@ export default function Productos() {
             fullWidth
             label="Buscar por nombre"
             value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
+            onChange={handleBusqueda}
           />
         </Grid>
         <Grid item xs={12} sm={6}>
@@ -46,12 +91,13 @@ export default function Productos() {
             fullWidth
             select
             label="Categoría"
-            value={categoriaId}
-            onChange={(e) => setCategoriaId(e.target.value)}
+            // Hasta que carguen las categorías dejamos el valor vacío para evitar warnings de MUI
+            value={categories.length ? categoriaId : ""}
+            onChange={handleCategoria}
           >
             <MenuItem value="">Todas</MenuItem>
             {categories.map((cat) => (
-              <MenuItem key={cat.id} value={cat.id}>
+              <MenuItem key={cat.id} value={String(cat.id)}>
                 {cat.name}
               </MenuItem>
             ))}
@@ -61,19 +107,49 @@ export default function Productos() {
 
       {/* Estados de carga / error */}
       {loading && <CircularProgress />}
-      {error && <Alert severity="error">{error}</Alert>}
-      {!loading && !error && products.length === 0 && (
+      {error && (
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" size="small" onClick={reintentar}>
+              Reintentar
+            </Button>
+          }
+        >
+          {error}
+        </Alert>
+      )}
+      {!loading && !error && productosVisibles.length === 0 && (
         <Alert severity="info">No se encontraron productos.</Alert>
       )}
 
       {/* Grid de productos */}
       <Grid container spacing={3}>
-        {products.map((producto) => (
+        {productosVisibles.map((producto) => (
           <Grid item xs={12} sm={6} md={3} key={producto.id}>
             <ProductCard producto={producto} />
           </Grid>
         ))}
       </Grid>
+
+      {/* Paginado */}
+      <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 2, mt: 4 }}>
+        <Button
+          variant="outlined"
+          disabled={pagina === 1 || loading}
+          onClick={() => irAPagina(pagina - 1)}
+        >
+          Anterior
+        </Button>
+        <Typography>Página {pagina}</Typography>
+        <Button
+          variant="outlined"
+          disabled={!hayPaginaSiguiente || loading}
+          onClick={() => irAPagina(pagina + 1)}
+        >
+          Siguiente
+        </Button>
+      </Box>
     </Container>
   );
 }
