@@ -1,5 +1,5 @@
 import { AppBar, Toolbar, Button, Box, Badge, IconButton } from "@mui/material";
-import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
+import ShoppingCartIcon from "@mui/icons-material/esm/ShoppingCart";
 import { Link } from "react-router-dom";
 import { useCart } from "../contexts/CartContext";
 import { useUser } from "../contexts/UserContext";

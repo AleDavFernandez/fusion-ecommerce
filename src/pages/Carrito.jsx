@@ -12,7 +12,7 @@ import {
   TextField,
   Box,
 } from "@mui/material";
-import DeleteIcon from "@mui/icons-material/Delete";
+import DeleteIcon from "@mui/icons-material/esm/Delete";
 import { Link } from "react-router-dom";
 import { useCart } from "../contexts/CartContext";
 import { parseImage } from "../utils/parseImage";
